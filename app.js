@@ -23,6 +23,7 @@
   }
   const unsorted = [...firstSeen.values()].sort((a, b) => a.pos - b.pos);
   const roleOrder = [...new Set(unsorted.map((c) => c.role))];
+  const subKey = (role, sub) => `${role} · ${sub}`;
   const columns = unsorted.sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role) || a.pos - b.pos);
 
   // Searchable text per unit (includes canonical names for aliases, e.g. "Aoi" -> "Erika Aoi").
@@ -57,7 +58,7 @@
   // ---------- state ----------
   const OWN_FILTERS = ["Owned", "Missing"];
   const state = {
-    board: "lb1", q: "", char: "", el: new Set(), wp: new Set(), role: new Set(), own: new Set(),
+    board: "lb1", q: "", char: "", el: new Set(), wp: new Set(), role: new Set(), sub: new Set(), own: new Set(),
     layout: "table", editing: false,
   };
   const isOwned = (u) => owned.has(u._own);
@@ -80,6 +81,9 @@
     (p.get("wp") || "").split(",").filter((x) => WEAPONS.includes(x)).forEach((x) => state.wp.add(x));
     (p.get("own") || "").split(",").filter((x) => OWN_FILTERS.includes(x)).forEach((x) => state.own.add(x));
     (p.get("role") || "").split(",").filter((x) => roleOrder.includes(x)).forEach((x) => state.role.add(x));
+    (p.get("sub") || "").split(",")
+      .filter((x) => columns.some((c) => c.sub && subKey(c.role, c.sub) === x && state.role.has(c.role)))
+      .forEach((x) => state.sub.add(x));
   }
   function writeURL() {
     const p = new URLSearchParams();
@@ -89,6 +93,7 @@
     if (state.el.size) p.set("el", [...state.el].join(","));
     if (state.wp.size) p.set("wp", [...state.wp].join(","));
     if (state.role.size) p.set("role", [...state.role].join(","));
+    if (state.sub.size) p.set("sub", [...state.sub].join(","));
     if (state.own.size) p.set("own", [...state.own].join(","));
     const qs = p.toString();
     history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
@@ -98,9 +103,14 @@
   const filtersActive = () =>
     !!(state.q.trim() || state.char || state.el.size || state.wp.size || state.role.size || state.own.size);
 
-  function matches(u, { skipEl = false, skipWp = false, skipRole = false, skipOwn = false } = {}) {
+  function matches(u, { skipEl = false, skipWp = false, skipRole = false, skipSub = false, skipOwn = false } = {}) {
     if (state.char && u._char !== state.char) return false;
     if (!skipRole && state.role.size && !state.role.has(u.role)) return false;
+    // Sub-roles narrow only their own role; a role with none picked shows all its sub-roles.
+    if (!skipSub && u.sub && state.sub.size) {
+      const picked = [...state.sub].some((k) => k.startsWith(`${u.role} · `));
+      if (picked && !state.sub.has(subKey(u.role, u.sub))) return false;
+    }
     if (!skipOwn && state.own.size && !state.own.has(isOwned(u) ? "Owned" : "Missing")) return false;
     if (!skipEl && state.el.size && !state.el.has(u.element)) return false;
     if (!skipWp && state.wp.size && !state.wp.has(u.weapon)) return false;
@@ -155,7 +165,11 @@
       rc.append(el("button", {
         class: "chip", "data-value": r, "aria-pressed": "false", style: "--c: #7aa7ff",
         title: `Show only ${r} units`,
-        onclick: () => toggle(state.role, r),
+        onclick: () => {
+          // Deselecting a role also drops its sub-role picks.
+          if (state.role.has(r)) [...state.sub].filter((k) => k.startsWith(`${r} · `)).forEach((k) => state.sub.delete(k));
+          toggle(state.role, r);
+        },
       }, r, el("span", { class: "n" })));
     }
     const oc = $("#own-chips");
@@ -249,6 +263,19 @@
       c.querySelector(".n").textContent = n;
       c.classList.toggle("zero", n === 0 && !state.role.has(v));
     });
+    // Sub-role chips: only for selected roles that have sub-roles.
+    const subCols = columns.filter((c) => c.sub && state.role.has(c.role));
+    $("#sub-group").hidden = subCols.length === 0;
+    $("#sub-chips").replaceChildren(...subCols.map((c) => {
+      const k = subKey(c.role, c.sub);
+      const n = boardUnits.filter((u) => u.role === c.role && u.sub === c.sub && matches(u, { skipSub: true })).length;
+      const on = state.sub.has(k);
+      return el("button", {
+        class: `chip sub${n === 0 && !on ? " zero" : ""}`, "aria-pressed": String(on), style: "--c: #7aa7ff",
+        title: `Show only ${c.sub} ${c.role} units`,
+        onclick: () => toggle(state.sub, k),
+      }, el("span", { class: "sub-role" }, `${c.role} ·`), c.sub, el("span", { class: "n" }, String(n)));
+    }));
     document.querySelectorAll("#own-chips .chip").forEach((c) => {
       const v = c.dataset.value;
       const n = boardUnits.filter((u) => (isOwned(u) ? "Owned" : "Missing") === v && matches(u, { skipOwn: true })).length;
@@ -370,7 +397,7 @@
       b.addEventListener("click", () => { state.board = b.dataset.board; render(); }));
 
     $("#reset").addEventListener("click", () => {
-      state.q = ""; search.value = ""; state.char = ""; state.el.clear(); state.wp.clear(); state.role.clear(); state.own.clear(); render();
+      state.q = ""; search.value = ""; state.char = ""; state.el.clear(); state.wp.clear(); state.role.clear(); state.sub.clear(); state.own.clear(); render();
     });
 
     // Collection editing + backup
