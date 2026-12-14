@@ -161,16 +161,20 @@
       w, el("span", { class: "n" })));
     }
     const rc = $("#role-chips");
+    // Each role chip sits in a cluster; when selected, its sub-role pills appear inside the same cluster.
     for (const r of roleOrder) {
-      rc.append(el("button", {
-        class: "chip", "data-value": r, "aria-pressed": "false", style: "--c: #7aa7ff",
-        title: `Show only ${r} units`,
-        onclick: () => {
-          // Deselecting a role also drops its sub-role picks.
-          if (state.role.has(r)) [...state.sub].filter((k) => k.startsWith(`${r} · `)).forEach((k) => state.sub.delete(k));
-          toggle(state.role, r);
-        },
-      }, r, el("span", { class: "n" })));
+      rc.append(el("span", { class: "role-cluster", "data-role": r },
+        el("button", {
+          class: "chip role", "data-value": r, "aria-pressed": "false", style: "--c: #7aa7ff",
+          title: `Show only ${r} units`,
+          onclick: () => {
+            // Deselecting a role also drops its sub-role picks.
+            if (state.role.has(r)) [...state.sub].filter((k) => k.startsWith(`${r} · `)).forEach((k) => state.sub.delete(k));
+            toggle(state.role, r);
+          },
+        }, r, el("span", { class: "n" })),
+        el("span", { class: "subs" }),
+      ));
     }
     const oc = $("#own-chips");
     for (const o of OWN_FILTERS) {
@@ -256,26 +260,29 @@
       c.querySelector(".n").textContent = n;
       c.classList.toggle("zero", n === 0 && !state.wp.has(v));
     });
-    document.querySelectorAll("#role-chips .chip").forEach((c) => {
-      const v = c.dataset.value;
-      const n = boardUnits.filter((u) => u.role === v && matches(u, { skipRole: true })).length;
-      c.setAttribute("aria-pressed", String(state.role.has(v)));
-      c.querySelector(".n").textContent = n;
-      c.classList.toggle("zero", n === 0 && !state.role.has(v));
+    const focusedSub = document.activeElement?.dataset?.sub;
+    document.querySelectorAll("#role-chips .role-cluster").forEach((cluster) => {
+      const r = cluster.dataset.role;
+      const chip = cluster.querySelector(".chip.role");
+      const n = boardUnits.filter((u) => u.role === r && matches(u, { skipRole: true })).length;
+      chip.setAttribute("aria-pressed", String(state.role.has(r)));
+      chip.querySelector(".n").textContent = n;
+      chip.classList.toggle("zero", n === 0 && !state.role.has(r));
+      // Sub-role pills, only while the role is selected.
+      const subCols = state.role.has(r) ? columns.filter((c) => c.role === r && c.sub) : [];
+      cluster.classList.toggle("open", subCols.length > 0);
+      cluster.querySelector(".subs").replaceChildren(...subCols.map((c) => {
+        const k = subKey(c.role, c.sub);
+        const sn = boardUnits.filter((u) => u.role === r && u.sub === c.sub && matches(u, { skipSub: true })).length;
+        const on = state.sub.has(k);
+        return el("button", {
+          class: `chip sub${sn === 0 && !on ? " zero" : ""}`, "aria-pressed": String(on), "data-sub": k,
+          style: "--c: #7aa7ff", title: `Show only ${c.sub} ${r} units`,
+          onclick: () => toggle(state.sub, k),
+        }, c.sub, el("span", { class: "n" }, String(sn)));
+      }));
     });
-    // Sub-role chips: only for selected roles that have sub-roles.
-    const subCols = columns.filter((c) => c.sub && state.role.has(c.role));
-    $("#sub-group").hidden = subCols.length === 0;
-    $("#sub-chips").replaceChildren(...subCols.map((c) => {
-      const k = subKey(c.role, c.sub);
-      const n = boardUnits.filter((u) => u.role === c.role && u.sub === c.sub && matches(u, { skipSub: true })).length;
-      const on = state.sub.has(k);
-      return el("button", {
-        class: `chip sub${n === 0 && !on ? " zero" : ""}`, "aria-pressed": String(on), style: "--c: #7aa7ff",
-        title: `Show only ${c.sub} ${c.role} units`,
-        onclick: () => toggle(state.sub, k),
-      }, el("span", { class: "sub-role" }, `${c.role} ·`), c.sub, el("span", { class: "n" }, String(n)));
-    }));
+    if (focusedSub) document.querySelector(`[data-sub="${CSS.escape(focusedSub)}"]`)?.focus();
     document.querySelectorAll("#own-chips .chip").forEach((c) => {
       const v = c.dataset.value;
       const n = boardUnits.filter((u) => (isOwned(u) ? "Owned" : "Missing") === v && matches(u, { skipOwn: true })).length;

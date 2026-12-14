@@ -105,10 +105,20 @@ h1 { margin: 0; font-size: 26px; letter-spacing: .2px; }
 .chip .n { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip.zero { opacity: .45; }
 
-.sub-group { flex-basis: 100%; padding-left: 12px; border-left: 2px solid #7aa7ff; }
-.sub-group[hidden] { display: none; }
-.chip.sub { padding: 4px 10px; font-size: 12.5px; }
-.chip .sub-role { color: var(--muted); }
+/* Role chip + its sub-role pills, joined into one pill while the role is selected. */
+.role-cluster { display: inline-flex; align-items: center; border-radius: 999px; }
+.role-cluster .subs { display: contents; }
+.role-cluster.open {
+  gap: 3px; padding: 2px 3px 2px 2px;
+  background: color-mix(in srgb, #7aa7ff 10%, var(--panel)); border: 1px solid #7aa7ff;
+}
+.role-cluster.open .chip.role { border-color: transparent; }
+.role-cluster.open .chip.role::after {
+  content: ""; width: 1px; height: 16px; margin-left: 4px; background: color-mix(in srgb, #7aa7ff 50%, transparent);
+}
+.chip.sub { padding: 3px 9px; font-size: 12px; background: transparent; border-color: transparent; }
+.chip.sub:hover { border-color: color-mix(in srgb, #7aa7ff 60%, transparent); }
+.chip.sub[aria-pressed="true"] { background: color-mix(in srgb, #7aa7ff 30%, var(--panel)); border-color: #7aa7ff; }
 
 .toolbar-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 #result-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
