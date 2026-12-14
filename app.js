@@ -59,8 +59,10 @@
   const OWN_FILTERS = ["Owned", "Missing"];
   const state = {
     board: "lb1", q: "", char: "", el: new Set(), wp: new Set(), role: new Set(), sub: new Set(), own: new Set(),
-    layout: "table", editing: false,
+    layout: "table", editing: false, expandSubs: false,
   };
+  const EXPAND_KEY = "tojo-tierlist:expand-subs";
+  try { state.expandSubs = localStorage.getItem(EXPAND_KEY) === "1"; } catch { /* default: collapsed */ }
   const isOwned = (u) => owned.has(u._own);
 
   // Layout: the user's saved choice wins; otherwise pick by screen size and follow it as it changes.
@@ -268,8 +270,8 @@
       chip.setAttribute("aria-pressed", String(state.role.has(r)));
       chip.querySelector(".n").textContent = n;
       chip.classList.toggle("zero", n === 0 && !state.role.has(r));
-      // Sub-role pills, only while the role is selected.
-      const subCols = state.role.has(r) ? columns.filter((c) => c.role === r && c.sub) : [];
+      // Sub-role pills: shown while the role is selected, or for every role when "Sub-roles" is expanded.
+      const subCols = state.role.has(r) || state.expandSubs ? columns.filter((c) => c.role === r && c.sub) : [];
       cluster.classList.toggle("open", subCols.length > 0);
       cluster.querySelector(".subs").replaceChildren(...subCols.map((c) => {
         const k = subKey(c.role, c.sub);
@@ -278,10 +280,15 @@
         return el("button", {
           class: `chip sub${sn === 0 && !on ? " zero" : ""}`, "aria-pressed": String(on), "data-sub": k,
           style: "--c: #7aa7ff", title: `Show only ${c.sub} ${r} units`,
-          onclick: () => toggle(state.sub, k),
+          onclick: () => {
+            state.role.add(r); // picking a sub-role from an expanded, unselected role selects that role too
+            toggle(state.sub, k);
+          },
         }, c.sub, el("span", { class: "n" }, String(sn)));
       }));
     });
+    $("#expand-subs").setAttribute("aria-pressed", String(state.expandSubs));
+    $("#expand-subs").title = state.expandSubs ? "Hide sub-roles of unselected roles" : "Show the sub-roles of every role";
     if (focusedSub) document.querySelector(`[data-sub="${CSS.escape(focusedSub)}"]`)?.focus();
     document.querySelectorAll("#own-chips .chip").forEach((c) => {
       const v = c.dataset.value;
@@ -405,6 +412,12 @@
 
     $("#reset").addEventListener("click", () => {
       state.q = ""; search.value = ""; state.char = ""; state.el.clear(); state.wp.clear(); state.role.clear(); state.sub.clear(); state.own.clear(); render();
+    });
+
+    $("#expand-subs").addEventListener("click", () => {
+      state.expandSubs = !state.expandSubs;
+      try { localStorage.setItem(EXPAND_KEY, state.expandSubs ? "1" : "0"); } catch { /* session only */ }
+      render();
     });
 
     // Collection editing + backup

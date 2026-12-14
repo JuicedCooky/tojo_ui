@@ -105,6 +105,16 @@ h1 { margin: 0; font-size: 26px; letter-spacing: .2px; }
 .chip .n { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip.zero { opacity: .45; }
 
+.expand-subs {
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  padding: 4px 9px 4px 6px; border-radius: 999px; font-size: 12px; color: var(--muted);
+  background: transparent; border: 1px dashed var(--line);
+}
+.expand-subs svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.expand-subs:hover { color: var(--text); border-color: #7aa7ff; }
+.expand-subs[aria-pressed="true"] { color: #b9cfff; border-style: solid; border-color: #7aa7ff; }
+.expand-subs[aria-pressed="true"] svg { transform: rotate(90deg); }
+
 /* Role chip + its sub-role pills, joined into one pill while the role is selected. */
 .role-cluster { display: inline-flex; align-items: center; border-radius: 999px; }
 .role-cluster .subs { display: contents; }
