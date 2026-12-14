@@ -28,4 +28,6 @@ pip install pillow
 python scripts/update_data.py
 ```
 
-This rewrites `data/units.js` and `img/`. A character's attack type comes from `scripts/weapons.json`. When the sheet adds a new character, add them to the matching list there; until then they show as *Unlisted*.
+This rewrites `data/units.js` and `img/`.
+
+Or let GitHub do it: go to **Actions → Update tier data → Run workflow**. The workflow only runs when you start it. It runs the script, commits only if the sheet actually changed, and rebuilds the site. A character's attack type comes from `scripts/weapons.json`. When the sheet adds a new character, add them to the matching list there; until then they show as *Unlisted*.
