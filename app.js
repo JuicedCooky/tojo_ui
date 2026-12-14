@@ -57,7 +57,8 @@
   // ---------- state ----------
   const OWN_FILTERS = ["Owned", "Missing"];
   const state = {
-    board: "lb1", q: "", char: "", el: new Set(), wp: new Set(), own: new Set(), layout: "table", editing: false,
+    board: "lb1", q: "", char: "", el: new Set(), wp: new Set(), role: new Set(), own: new Set(),
+    layout: "table", editing: false,
   };
   const isOwned = (u) => owned.has(u._own);
 
@@ -78,6 +79,7 @@
     (p.get("el") || "").split(",").filter((x) => ELEMENTS.includes(x)).forEach((x) => state.el.add(x));
     (p.get("wp") || "").split(",").filter((x) => WEAPONS.includes(x)).forEach((x) => state.wp.add(x));
     (p.get("own") || "").split(",").filter((x) => OWN_FILTERS.includes(x)).forEach((x) => state.own.add(x));
+    (p.get("role") || "").split(",").filter((x) => roleOrder.includes(x)).forEach((x) => state.role.add(x));
   }
   function writeURL() {
     const p = new URLSearchParams();
@@ -86,16 +88,19 @@
     if (state.char) p.set("char", state.char);
     if (state.el.size) p.set("el", [...state.el].join(","));
     if (state.wp.size) p.set("wp", [...state.wp].join(","));
+    if (state.role.size) p.set("role", [...state.role].join(","));
     if (state.own.size) p.set("own", [...state.own].join(","));
     const qs = p.toString();
     history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
   }
 
   const tokens = () => state.q.toLowerCase().split(/\s+/).filter(Boolean);
-  const filtersActive = () => !!(state.q.trim() || state.char || state.el.size || state.wp.size || state.own.size);
+  const filtersActive = () =>
+    !!(state.q.trim() || state.char || state.el.size || state.wp.size || state.role.size || state.own.size);
 
-  function matches(u, { skipEl = false, skipWp = false, skipOwn = false } = {}) {
+  function matches(u, { skipEl = false, skipWp = false, skipRole = false, skipOwn = false } = {}) {
     if (state.char && u._char !== state.char) return false;
+    if (!skipRole && state.role.size && !state.role.has(u.role)) return false;
     if (!skipOwn && state.own.size && !state.own.has(isOwned(u) ? "Owned" : "Missing")) return false;
     if (!skipEl && state.el.size && !state.el.has(u.element)) return false;
     if (!skipWp && state.wp.size && !state.wp.has(u.weapon)) return false;
@@ -144,6 +149,14 @@
         onclick: () => toggle(state.wp, w),
       }, WEAPON_ICON[w] ? el("img", { src: WEAPON_ICON[w], alt: "" }) : el("span", { class: "swatch", style: "background:#3a4052" }),
       w, el("span", { class: "n" })));
+    }
+    const rc = $("#role-chips");
+    for (const r of roleOrder) {
+      rc.append(el("button", {
+        class: "chip", "data-value": r, "aria-pressed": "false", style: "--c: #7aa7ff",
+        title: `Show only ${r} units`,
+        onclick: () => toggle(state.role, r),
+      }, r, el("span", { class: "n" })));
     }
     const oc = $("#own-chips");
     for (const o of OWN_FILTERS) {
@@ -228,6 +241,13 @@
       c.setAttribute("aria-pressed", String(state.wp.has(v)));
       c.querySelector(".n").textContent = n;
       c.classList.toggle("zero", n === 0 && !state.wp.has(v));
+    });
+    document.querySelectorAll("#role-chips .chip").forEach((c) => {
+      const v = c.dataset.value;
+      const n = boardUnits.filter((u) => u.role === v && matches(u, { skipRole: true })).length;
+      c.setAttribute("aria-pressed", String(state.role.has(v)));
+      c.querySelector(".n").textContent = n;
+      c.classList.toggle("zero", n === 0 && !state.role.has(v));
     });
     document.querySelectorAll("#own-chips .chip").forEach((c) => {
       const v = c.dataset.value;
@@ -350,7 +370,7 @@
       b.addEventListener("click", () => { state.board = b.dataset.board; render(); }));
 
     $("#reset").addEventListener("click", () => {
-      state.q = ""; search.value = ""; state.char = ""; state.el.clear(); state.wp.clear(); state.own.clear(); render();
+      state.q = ""; search.value = ""; state.char = ""; state.el.clear(); state.wp.clear(); state.role.clear(); state.own.clear(); render();
     });
 
     // Collection editing + backup

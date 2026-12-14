@@ -4,6 +4,7 @@ A static, searchable version of the **Tier List EN** tab from the Tojo Files Goo
 
 - **Search** by character name or style (e.g. `ruka`, `ss5`, `erika aoi`)
 - **Element filter** (Fire, Thunder, Ice, Light, Dark, Null, Multi). Colors match the sheet's Color Legend.
+- **Role filter** (Buffer, Debuffer, Defender, Healer, Utility Support, Devastation, Admiral, Main Damage)
 - **Attack type filter** (Slash, Pierce, Strike), from the sheet's "Character's Attack Type" legend
 - Toggle between the **LB1 + SS1 Generalized** and **LB3+ All Styles** boards
 - Filters are kept in the URL, so filtered views can be shared
