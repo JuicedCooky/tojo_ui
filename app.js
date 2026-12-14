@@ -34,10 +34,32 @@
     const names = [u.name, meta.aliases?.[u.name], ...(reverseAlias[u.name] || [])].filter(Boolean);
     u._hay = `${names.join(" ")} ${u.style}`.toLowerCase();
     u._char = meta.aliases?.[u.name] || u.name; // canonical character, for the click-to-filter
+    // Ownership key: character + base style ("SS2 (w/o SS1)" -> "SS2"), so a style marked once
+    // is marked everywhere it appears (both boards, several roles).
+    u._own = `${u._char}|${(u.style.match(/S+\d*/) || [u.style])[0]}`;
   }
 
+  // ---------- owned units (saved on this device only) ----------
+  const OWNED_KEY = "tojo-tierlist:owned:v1";
+  const owned = new Set();
+  let storageOK = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem(OWNED_KEY) || "[]");
+    if (Array.isArray(saved)) saved.forEach((k) => typeof k === "string" && owned.add(k));
+  } catch { storageOK = false; }
+  function saveOwned() {
+    try { localStorage.setItem(OWNED_KEY, JSON.stringify([...owned].sort())); storageOK = true; }
+    catch { storageOK = false; }
+  }
+  const allOwnKeys = new Set(units.map((u) => u._own));
+  const ownedCount = () => [...owned].filter((k) => allOwnKeys.has(k)).length;
+
   // ---------- state ----------
-  const state = { board: "lb1", q: "", char: "", el: new Set(), wp: new Set(), layout: "table" };
+  const OWN_FILTERS = ["Owned", "Missing"];
+  const state = {
+    board: "lb1", q: "", char: "", el: new Set(), wp: new Set(), own: new Set(), layout: "table", editing: false,
+  };
+  const isOwned = (u) => owned.has(u._own);
 
   // Layout: the user's saved choice wins; otherwise pick by screen size and follow it as it changes.
   const LAYOUT_KEY = "tierlist-layout";
@@ -55,6 +77,7 @@
     state.char = p.get("char") || "";
     (p.get("el") || "").split(",").filter((x) => ELEMENTS.includes(x)).forEach((x) => state.el.add(x));
     (p.get("wp") || "").split(",").filter((x) => WEAPONS.includes(x)).forEach((x) => state.wp.add(x));
+    (p.get("own") || "").split(",").filter((x) => OWN_FILTERS.includes(x)).forEach((x) => state.own.add(x));
   }
   function writeURL() {
     const p = new URLSearchParams();
@@ -63,15 +86,17 @@
     if (state.char) p.set("char", state.char);
     if (state.el.size) p.set("el", [...state.el].join(","));
     if (state.wp.size) p.set("wp", [...state.wp].join(","));
+    if (state.own.size) p.set("own", [...state.own].join(","));
     const qs = p.toString();
     history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
   }
 
   const tokens = () => state.q.toLowerCase().split(/\s+/).filter(Boolean);
-  const filtersActive = () => !!(state.q.trim() || state.char || state.el.size || state.wp.size);
+  const filtersActive = () => !!(state.q.trim() || state.char || state.el.size || state.wp.size || state.own.size);
 
-  function matches(u, { skipEl = false, skipWp = false } = {}) {
+  function matches(u, { skipEl = false, skipWp = false, skipOwn = false } = {}) {
     if (state.char && u._char !== state.char) return false;
+    if (!skipOwn && state.own.size && !state.own.has(isOwned(u) ? "Owned" : "Missing")) return false;
     if (!skipEl && state.el.size && !state.el.has(u.element)) return false;
     if (!skipWp && state.wp.size && !state.wp.has(u.weapon)) return false;
     return tokens().every((t) => u._hay.includes(t));
@@ -120,6 +145,15 @@
       }, WEAPON_ICON[w] ? el("img", { src: WEAPON_ICON[w], alt: "" }) : el("span", { class: "swatch", style: "background:#3a4052" }),
       w, el("span", { class: "n" })));
     }
+    const oc = $("#own-chips");
+    for (const o of OWN_FILTERS) {
+      oc.append(el("button", {
+        class: "chip", "data-value": o, "aria-pressed": "false",
+        style: `--c: ${o === "Owned" ? "#5fd08a" : "#9aa1b4"}`,
+        title: o === "Owned" ? "Show only styles you own" : "Show only styles you don't own",
+        onclick: () => toggle(state.own, o),
+      }, el("span", { class: `own-dot ${o.toLowerCase()}` }), o, el("span", { class: "n" })));
+    }
   }
 
   function buildFooter() {
@@ -140,17 +174,30 @@
   // ---------- render ----------
   function unitCard(u) {
     const title = [`${u.name} ${u.style}`, u.element, u.weapon, u.sub ? `${u.role} · ${u.sub}` : u.role].join(" · ");
-    const selected = state.char === u._char;
+    const own = isOwned(u);
+    const selected = state.editing ? own : state.char === u._char;
+    const hint = state.editing
+      ? (own ? "Click to mark as not owned" : "Click to mark as owned")
+      : (selected ? "Click to clear the character filter" : `Click to show only ${u._char}`);
     return el("button", {
-      class: `unit el-${u.element}`, type: "button", "aria-pressed": String(selected),
-      title: `${title}\n${selected ? "Click to clear the character filter" : `Click to show only ${u._char}`}`,
-      onclick: () => { state.char = selected ? "" : u._char; render(); },
+      class: `unit el-${u.element}${own ? " owned" : ""}`, type: "button", "aria-pressed": String(selected),
+      title: `${title}${own ? " · Owned" : ""}\n${hint}`,
+      onclick: () => {
+        if (state.editing) {
+          own ? owned.delete(u._own) : owned.add(u._own);
+          saveOwned();
+        } else {
+          state.char = selected ? "" : u._char;
+        }
+        render();
+      },
     },
       el("div", { class: "portrait" },
         u.img
           ? el("img", { class: "face", src: u.img, alt: "", loading: "lazy", width: 52, height: 52 })
           : el("div", { class: "noimg" }, u.name[0]),
         WEAPON_ICON[u.weapon] ? el("img", { class: "wp", src: WEAPON_ICON[u.weapon], alt: u.weapon }) : null,
+        own ? el("span", { class: "own-badge", "aria-label": "Owned" }) : null,
       ),
       el("div", { class: "name" }, highlight(u.name)),
       el("div", { class: "style" }, highlight(u.style)),
@@ -182,6 +229,20 @@
       c.querySelector(".n").textContent = n;
       c.classList.toggle("zero", n === 0 && !state.wp.has(v));
     });
+    document.querySelectorAll("#own-chips .chip").forEach((c) => {
+      const v = c.dataset.value;
+      const n = boardUnits.filter((u) => (isOwned(u) ? "Owned" : "Missing") === v && matches(u, { skipOwn: true })).length;
+      c.setAttribute("aria-pressed", String(state.own.has(v)));
+      c.querySelector(".n").textContent = n;
+      c.classList.toggle("zero", n === 0 && !state.own.has(v));
+    });
+    document.body.classList.toggle("editing", state.editing);
+    $("#edit-toggle").setAttribute("aria-pressed", String(state.editing));
+    $("#edit-toggle .label").textContent = state.editing ? "Done" : "Edit collection";
+    $("#edit-banner").hidden = !state.editing;
+    $("#own-total").textContent = ownedCount();
+    $("#own-styles").textContent = allOwnKeys.size;
+    $("#storage-warning").hidden = storageOK;
     $("#result-count").textContent = active ? `${shown.length} of ${boardUnits.length} units` : `${boardUnits.length} units`;
     $("#reset").hidden = !active;
     const pill = $("#char-pill");
@@ -289,7 +350,47 @@
       b.addEventListener("click", () => { state.board = b.dataset.board; render(); }));
 
     $("#reset").addEventListener("click", () => {
-      state.q = ""; search.value = ""; state.char = ""; state.el.clear(); state.wp.clear(); render();
+      state.q = ""; search.value = ""; state.char = ""; state.el.clear(); state.wp.clear(); state.own.clear(); render();
+    });
+
+    // Collection editing + backup
+    const toggleEdit = () => { state.editing = !state.editing; render(); };
+    $("#edit-toggle").addEventListener("click", toggleEdit);
+    $("#edit-done").addEventListener("click", toggleEdit);
+
+    $("#own-export").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ app: "tojo-tierlist", version: 1, owned: [...owned].sort() }, null, 1)],
+        { type: "application/json" });
+      const a = el("a", { href: URL.createObjectURL(blob), download: "tier-list-collection.json" });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    $("#own-import").addEventListener("click", () => $("#own-file").click());
+    $("#own-file").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const list = Array.isArray(data) ? data : data.owned;
+        if (!Array.isArray(list)) throw new Error("no list");
+        const keys = list.filter((k) => typeof k === "string" && k.includes("|"));
+        if (owned.size && !confirm(`Replace your current collection (${ownedCount()} styles) with the ${keys.length} in this file?`)) return;
+        owned.clear(); keys.forEach((k) => owned.add(k)); saveOwned(); render();
+      } catch {
+        alert("That file isn't a collection backup from this site.");
+      }
+    });
+    $("#own-clear").addEventListener("click", () => {
+      if (!owned.size || !confirm(`Remove all ${ownedCount()} owned styles from this device?`)) return;
+      owned.clear(); saveOwned(); state.own.clear(); render();
+    });
+    // Keep several open tabs in sync.
+    window.addEventListener("storage", (e) => {
+      if (e.key !== OWNED_KEY) return;
+      owned.clear();
+      try { JSON.parse(e.newValue || "[]").forEach((k) => owned.add(k)); } catch { /* ignore */ }
+      render();
     });
     $("#char-pill").addEventListener("click", () => { state.char = ""; render(); });
 
@@ -310,6 +411,7 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && document.activeElement !== search) { e.preventDefault(); search.focus(); search.select(); }
       else if (e.key === "Escape" && document.activeElement === search) { search.value = ""; state.q = ""; render(); search.blur(); }
+      else if (e.key === "Escape" && state.editing) toggleEdit();
     });
 
     render();

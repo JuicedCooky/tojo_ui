@@ -163,6 +163,48 @@ main { padding: 12px 24px 8px; }
   background: rgba(242, 193, 78, .15); border: 1px solid var(--accent); color: var(--text);
 }
 .char-pill[hidden] { display: none; }
+
+/* ---------- owned units ---------- */
+.own-badge {
+  position: absolute; left: -5px; top: -4px; width: 20px; height: 20px; border-radius: 50%;
+  background: #2fae62 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5 10 17.5 19 7'/%3E%3C/svg%3E") center / 13px no-repeat;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.own-dot { width: 14px; height: 14px; border-radius: 50%; }
+.own-dot.owned { background: #2fae62; }
+.own-dot.missing { box-shadow: inset 0 0 0 2px #6b7286; }
+
+.edit-toggle {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px;
+  padding: 11px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
+}
+.edit-toggle svg { width: 16px; height: 16px; fill: none; stroke: #5fd08a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.edit-toggle:hover { border-color: #2fae62; }
+.edit-toggle[aria-pressed="true"] { background: #2fae62; border-color: #2fae62; color: #fff; font-weight: 650; }
+.edit-toggle[aria-pressed="true"] svg { stroke: #fff; }
+
+.edit-banner {
+  flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border-radius: 9px; font-size: 13px;
+  background: rgba(47, 174, 98, .14); border: 1px solid #2fae62;
+}
+.edit-banner[hidden] { display: none; }
+.edit-banner button {
+  background: #2fae62; border: 0; color: #fff; font-weight: 650; border-radius: 7px; padding: 6px 14px; cursor: pointer;
+}
+/* While editing, fade units you don't own so owned ones stand out. */
+body.editing .unit:not(.owned) .portrait { opacity: .45; filter: grayscale(.6); }
+body.editing .unit:not(.owned):hover .portrait { opacity: .8; }
+body.editing .unit[aria-pressed="true"] { background: rgba(47, 174, 98, .12); }
+
+.own-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.own-actions button {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 13px;
+}
+.own-actions button:hover { border-color: var(--accent); }
+.own-actions .danger:hover { border-color: #e06c6c; color: #ff9a9a; }
+.warn { color: #ffb547; }
+.site-footer p { margin: 0 0 6px; line-height: 1.5; }
 .char-pill .v { font-weight: 650; }
 .char-pill:hover { background: rgba(242, 193, 78, .25); }
 .portrait {

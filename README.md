@@ -7,6 +7,7 @@ A static, searchable version of the **Tier List EN** tab from the Tojo Files Goo
 - **Attack type filter** (Slash, Pierce, Strike), from the sheet's "Character's Attack Type" legend
 - Toggle between the **LB1 + SS1 Generalized** and **LB3+ All Styles** boards
 - Filters are kept in the URL, so filtered views can be shared
+- **Track your collection**: press *Edit collection*, then tap the styles you own. Your collection is saved in the browser (`localStorage`) on that device only, and nothing is sent to a server. Filter by *Owned* / *Missing*, and use *Export / Import backup* at the bottom of the page to move it between devices.
 
 No build step: plain HTML, CSS and JS.
 
