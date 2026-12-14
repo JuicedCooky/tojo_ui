@@ -134,7 +134,24 @@ main { padding: 12px 24px 8px; }
 .cell.alt, .tier.alt { background-color: #1a1d27; }
 
 /* ---------- unit card ---------- */
-.unit { width: var(--card); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.unit {
+  width: var(--card); display: flex; flex-direction: column; align-items: center; text-align: center;
+  background: none; border: 0; padding: 4px 0; border-radius: 8px; cursor: pointer;
+}
+.unit:hover { background: rgba(255, 255, 255, .05); }
+.unit:hover .portrait { transform: translateY(-2px); }
+.unit:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.unit[aria-pressed="true"] { background: rgba(242, 193, 78, .12); }
+.portrait { transition: transform .12s; }
+
+.char-pill {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 5px 10px; border-radius: 999px; font-size: 13px;
+  background: rgba(242, 193, 78, .15); border: 1px solid var(--accent); color: var(--text);
+}
+.char-pill[hidden] { display: none; }
+.char-pill .v { font-weight: 650; }
+.char-pill:hover { background: rgba(242, 193, 78, .25); }
 .portrait {
   position: relative; width: 58px; height: 58px; border-radius: 50%;
   border: 3px solid var(--el); background: #0c0e14; box-shadow: 0 0 0 1px rgba(0,0,0,.5);

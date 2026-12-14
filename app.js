@@ -33,15 +33,17 @@
   for (const u of units) {
     const names = [u.name, meta.aliases?.[u.name], ...(reverseAlias[u.name] || [])].filter(Boolean);
     u._hay = `${names.join(" ")} ${u.style}`.toLowerCase();
+    u._char = meta.aliases?.[u.name] || u.name; // canonical character, for the click-to-filter
   }
 
   // ---------- state ----------
-  const state = { board: "lb1", q: "", el: new Set(), wp: new Set() };
+  const state = { board: "lb1", q: "", char: "", el: new Set(), wp: new Set() };
 
   function readURL() {
     const p = new URLSearchParams(location.search);
     if (p.get("board") === "lb3") state.board = "lb3";
     state.q = p.get("q") || "";
+    state.char = p.get("char") || "";
     (p.get("el") || "").split(",").filter((x) => ELEMENTS.includes(x)).forEach((x) => state.el.add(x));
     (p.get("wp") || "").split(",").filter((x) => WEAPONS.includes(x)).forEach((x) => state.wp.add(x));
   }
@@ -49,6 +51,7 @@
     const p = new URLSearchParams();
     if (state.board !== "lb1") p.set("board", state.board);
     if (state.q) p.set("q", state.q);
+    if (state.char) p.set("char", state.char);
     if (state.el.size) p.set("el", [...state.el].join(","));
     if (state.wp.size) p.set("wp", [...state.wp].join(","));
     const qs = p.toString();
@@ -56,9 +59,10 @@
   }
 
   const tokens = () => state.q.toLowerCase().split(/\s+/).filter(Boolean);
-  const filtersActive = () => !!(state.q.trim() || state.el.size || state.wp.size);
+  const filtersActive = () => !!(state.q.trim() || state.char || state.el.size || state.wp.size);
 
   function matches(u, { skipEl = false, skipWp = false } = {}) {
+    if (state.char && u._char !== state.char) return false;
     if (!skipEl && state.el.size && !state.el.has(u.element)) return false;
     if (!skipWp && state.wp.size && !state.wp.has(u.weapon)) return false;
     return tokens().every((t) => u._hay.includes(t));
@@ -127,7 +131,12 @@
   // ---------- render ----------
   function unitCard(u) {
     const title = [`${u.name} ${u.style}`, u.element, u.weapon, u.sub ? `${u.role} · ${u.sub}` : u.role].join(" · ");
-    return el("div", { class: `unit el-${u.element}`, title },
+    const selected = state.char === u._char;
+    return el("button", {
+      class: `unit el-${u.element}`, type: "button", "aria-pressed": String(selected),
+      title: `${title}\n${selected ? "Click to clear the character filter" : `Click to show only ${u._char}`}`,
+      onclick: () => { state.char = selected ? "" : u._char; render(); },
+    },
       el("div", { class: "portrait" },
         u.img
           ? el("img", { class: "face", src: u.img, alt: "", loading: "lazy", width: 52, height: 52 })
@@ -166,6 +175,9 @@
     });
     $("#result-count").textContent = active ? `${shown.length} of ${boardUnits.length} units` : `${boardUnits.length} units`;
     $("#reset").hidden = !active;
+    const pill = $("#char-pill");
+    pill.hidden = !state.char;
+    pill.querySelector(".v").textContent = state.char;
     $("#board-title").textContent = meta.boards[state.board];
 
     // Bucket units by tier × column
@@ -236,8 +248,9 @@
       b.addEventListener("click", () => { state.board = b.dataset.board; render(); }));
 
     $("#reset").addEventListener("click", () => {
-      state.q = ""; search.value = ""; state.el.clear(); state.wp.clear(); render();
+      state.q = ""; search.value = ""; state.char = ""; state.el.clear(); state.wp.clear(); render();
     });
+    $("#char-pill").addEventListener("click", () => { state.char = ""; render(); });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && document.activeElement !== search) { e.preventDefault(); search.focus(); search.select(); }
