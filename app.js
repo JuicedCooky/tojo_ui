@@ -37,7 +37,16 @@
   }
 
   // ---------- state ----------
-  const state = { board: "lb1", q: "", char: "", el: new Set(), wp: new Set() };
+  const state = { board: "lb1", q: "", char: "", el: new Set(), wp: new Set(), layout: "table" };
+
+  // Layout: the user's saved choice wins; otherwise pick by screen size and follow it as it changes.
+  const LAYOUT_KEY = "tierlist-layout";
+  const narrow = window.matchMedia("(max-width: 760px)");
+  const savedLayout = () => {
+    try { return localStorage.getItem(LAYOUT_KEY); } catch { return null; }
+  };
+  const autoLayout = () => (narrow.matches ? "list" : "table");
+  state.layout = ["table", "list"].includes(savedLayout()) ? savedLayout() : autoLayout();
 
   function readURL() {
     const p = new URLSearchParams(location.search);
@@ -190,11 +199,22 @@
     const cols = columns.filter((c) => baseUnits.some((u) => colKey(u) === c.key));
     const tiers = meta.tiers.filter((t) => !active || shown.some((u) => u.tier === t.tier));
 
+    document.querySelectorAll(".layout-toggle button").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.layout === state.layout)));
+
     const board = $("#board");
+    const list = $("#list");
     board.replaceChildren();
+    list.replaceChildren();
     $("#empty").hidden = shown.length > 0;
-    board.parentElement.hidden = shown.length === 0;
+    board.parentElement.hidden = shown.length === 0 || state.layout !== "table";
+    list.hidden = shown.length === 0 || state.layout !== "list";
     if (!shown.length) return;
+
+    if (state.layout === "list") {
+      renderList(list, buckets, cols, tiers);
+      return;
+    }
 
     // Column widths: fit up to MAX_PER_ROW cards side by side.
     const widths = cols.map((c) => {
@@ -229,9 +249,30 @@
       ));
       for (const c of cols) {
         const list = buckets.get(`${t.tier}|${c.key}`) || [];
-        board.append(el("div", { class: `cell${alt}` }, list.map(unitCard)));
+        board.append(el("div", { class: `cell${alt}` }, (buckets.get(`${t.tier}|${c.key}`) || []).map(unitCard)));
       }
     });
+  }
+
+  // Mobile-friendly layout: one section per tier, units grouped by role inside it.
+  function renderList(list, buckets, cols, tiers) {
+    for (const t of tiers) {
+      const groups = cols
+        .map((c) => [c, buckets.get(`${t.tier}|${c.key}`) || []])
+        .filter(([, us]) => us.length);
+      if (!groups.length) continue; // skip empty tiers here; they only waste space in a list
+      list.append(el("section", { class: "tier-sec", style: `--tc: ${TIER_COLORS[t.tier] || "#888"}` },
+        el("header", { class: "tier-head" },
+          el("span", { class: "num" }, String(t.tier)),
+          t.desc ? el("span", { class: "desc" }, t.desc) : null,
+          el("span", { class: "count" }, `${groups.reduce((n, [, us]) => n + us.length, 0)}`),
+        ),
+        groups.map(([c, us]) => el("div", { class: "role-group" },
+          el("div", { class: "role-label" }, c.role, c.sub ? el("span", { class: "sub" }, ` · ${c.sub}`) : null),
+          el("div", { class: "cards" }, us.map(unitCard)),
+        )),
+      ));
+    }
   }
 
   // ---------- events ----------
@@ -251,6 +292,20 @@
       state.q = ""; search.value = ""; state.char = ""; state.el.clear(); state.wp.clear(); render();
     });
     $("#char-pill").addEventListener("click", () => { state.char = ""; render(); });
+
+    document.querySelectorAll(".layout-toggle button").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.layout = b.dataset.layout;
+        // Picking the layout auto-detection would choose clears the override.
+        try {
+          if (state.layout === autoLayout()) localStorage.removeItem(LAYOUT_KEY);
+          else localStorage.setItem(LAYOUT_KEY, state.layout);
+        } catch { /* storage unavailable: choice lasts for this visit */ }
+        render();
+      }));
+    narrow.addEventListener("change", () => {
+      if (!savedLayout()) { state.layout = autoLayout(); render(); }
+    });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && document.activeElement !== search) { e.preventDefault(); search.focus(); search.select(); }
