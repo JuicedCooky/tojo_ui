@@ -1,0 +1,14 @@
+{
+  "_comment": "Attack type per character, taken from the 'Character's Attack Type' legend at the bottom of the sheet. Characters not listed show as 'Unlisted'. 'aliases' maps alternate spellings used in the tier list to the canonical name.",
+  "Slash": ["Ruka", "Karen", "Tama", "Sumomo", "Kozue", "Bon Ivar", "Adel", "Yuina", "Kura", "Fubuki", "Niina", "Isuzu", "Shiki", "Inori", "Carole", "Yingxia", "Kanade"],
+  "Pierce": ["Yuki", "Tsukasa", "Ichigo", "Seika", "Byakko", "Miko Tennen", "Yayoi Bungo", "Mari", "Miya", "Hisame", "Iroha", "Risa", "Yotsuha", "Muua", "Mion Yanagi", "Kanata", "Irene", "Charlotta", "Yuri"],
+  "Strike": ["Megumi", "Erika Aoi", "Seira", "Monaka", "Chie", "Misato", "Akari", "Aina", "Ichiko", "Minori", "Chiroru", "Maki", "Vritika", "Maria", "Irie"],
+  "aliases": {
+    "Ivar Bon": "Bon Ivar",
+    "Satomi Kura": "Kura",
+    "Yanagi": "Mion Yanagi",
+    "Bungo": "Yayoi Bungo",
+    "Aoi": "Erika Aoi",
+    "Sharo": "Charlotta"
+  }
+}

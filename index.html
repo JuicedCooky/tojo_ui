@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tojo Files · Tier List</title>
+  <meta name="description" content="Searchable, filterable view of the Tojo Files Heaven Burns Red tier list.">
+  <link rel="icon" href="assets/strike.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="title-block">
+      <h1>Tier List</h1>
+      <p class="subtitle">EN (up to March 2026 / JP) · from <a id="source-link" href="#" target="_blank" rel="noopener">Tojo Files</a></p>
+    </div>
+    <div class="board-toggle" role="tablist" aria-label="Baseline">
+      <button role="tab" data-board="lb1" aria-selected="true">
+        <span class="bt-main">LB1 + SS1</span><span class="bt-sub">Generalized</span><span class="bt-count"></span>
+      </button>
+      <button role="tab" data-board="lb3" aria-selected="false">
+        <span class="bt-main">LB3+</span><span class="bt-sub">All Styles</span><span class="bt-count"></span>
+      </button>
+    </div>
+  </header>
+
+  <section class="toolbar" aria-label="Filters">
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>
+      <label class="sr-only" for="search">Search units</label>
+      <input id="search" type="search" placeholder="Search name or style…  ( / )" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Element</span>
+      <div class="chips" id="element-chips"></div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Attack</span>
+      <div class="chips" id="weapon-chips"></div>
+    </div>
+    <div class="toolbar-end">
+      <span id="result-count" aria-live="polite"></span>
+      <button id="reset" class="reset" hidden>Reset</button>
+    </div>
+  </section>
+
+  <main>
+    <p class="board-title" id="board-title"></p>
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+    <p class="empty" id="empty" hidden>No units match these filters.</p>
+  </main>
+
+  <footer class="site-footer">
+    <section>
+      <h2>Legend</h2>
+      <div class="legend" id="legend"></div>
+      <p class="fine">Unlisted: the character isn't in the sheet's attack-type legend. Multi: the green cells in the sheet, used for multi-element styles.</p>
+    </section>
+    <section>
+      <h2>Criteria considered for each rating</h2>
+      <ol id="criteria"></ol>
+    </section>
+    <section>
+      <h2>Notes</h2>
+      <ul id="notes"></ul>
+    </section>
+    <p class="fine credit">Unofficial viewer. All ratings and notes belong to the <a id="source-link-2" href="#" target="_blank" rel="noopener">Tojo Files</a> sheet. Data snapshot: <span id="updated"></span>.</p>
+  </footer>
+
+  <script src="data/units.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
