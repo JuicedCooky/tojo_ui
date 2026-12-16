@@ -20,6 +20,7 @@ from PIL import Image
 
 SHEET = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRE8-R_xoNaUGGUMa_tHbq4NgUVcO9DzPQ5g9jhPBdOTdTjxsdW5yT3JteKfoS2xxzoyqItREEXSycW"
 GID = "1940349316"  # "Tier List EN(Up to March2026/JP)"
+JP_GID = "588413591"  # "Tier List (JP)": source of portraits missing from the EN tab
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Background colors used in the sheet's "Color Legend" (and the slightly different
@@ -125,6 +126,25 @@ def main():
         if top.get("rs") != 3:
             continue
         found.append((r, c, v["t"], cell(r + 1, c).get("t", ""), top))
+
+    # A few EN cells have no portrait (e.g. Byakko SS3). Borrow it from the JP tier list tab,
+    # which uses the same layout, matching on character + base style ("SS3 (debuff)" -> "SS3").
+    style_id = lambda s: (re.match(r"S+\d*", s) or [s])[0]
+    char_of = lambda n: aliases.get(n, n)
+    missing = {(char_of(name), style_id(style)) for _, _, name, style, top in found if not top.get("img")}
+    if missing:
+        jp = parse_grid(get(f"{SHEET}/pubhtml/sheet?headers=false&gid={JP_GID}").decode("utf8"))
+        fallback = {}
+        for (r, c), v in jp.items():
+            top = jp.get((r - 3, c), {})
+            if v["t"] and top.get("rs") == 3 and top.get("img"):
+                k = (char_of(v["t"]), style_id(jp.get((r + 1, c), {}).get("t", "")))
+                fallback.setdefault(k, top["img"][0])
+        for i, (r, c, name, style, top) in enumerate(found):
+            k = (char_of(name), style_id(style))
+            if not top.get("img") and k in fallback:
+                found[i] = (r, c, name, style, {**top, "img": [fallback[k]]})
+                print(f"Portrait for {name} {style} taken from the JP tab")
 
     # Download portraits concurrently (signed URLs expire within minutes).
     os.makedirs(os.path.join(ROOT, "img"), exist_ok=True)

@@ -2,7 +2,7 @@
 window.TIER_DATA = {
  "meta": {
   "source": "https://docs.google.com/spreadsheets/d/e/2PACX-1vRE8-R_xoNaUGGUMa_tHbq4NgUVcO9DzPQ5g9jhPBdOTdTjxsdW5yT3JteKfoS2xxzoyqItREEXSycW/pubhtml#gid=1940349316",
-  "updated": "2026-12-14",
+  "updated": "2026-12-16",
   "boards": {
    "lb1": "Baseline: Limit Break 1 + SS1 Generalized",
    "lb3": "Baseline: Limit Break 3+ and have All Styles"
@@ -1046,7 +1046,7 @@ window.TIER_DATA = {
    "tier": 7,
    "role": "Devastation",
    "sub": null,
-   "img": null,
+   "img": "img/86080242dd.webp",
    "order": [
     37,
     38
